@@ -1,29 +1,15 @@
-# Sistema de Monitoramento de Informações Clínicas (PSPD)
+# Sistema de Monitoramento de Informações Clínicas
 
-**Universidade de Brasília — FCTE — Engenharia de Software** <br>
-**Disciplina: PSPD — Programação para Sistemas Paralelos e Distribuídos** <br>
-**Professor: Fernando W. Cruz**
-
-Projeto desenvolvido para a disciplina de Programação para Sistemas Paralelos e Distribuídos (PSPD). O foco deste projeto é construir uma aplicação conteinerizada baseada em microsserviços e operá-la em um cluster Kubernetes, garantindo observabilidade e monitoramento.
-
-
-### Grupo
-
-| Integrante | Matrícula | Foco de Trabalho |
-|---|---|---|
-| Artur Mendonça Arruda | 231033737 | Infraestrutura, Kubernetes, Monitoramento e Testes de Carga |
-| Ester Flores Lino da Silva | 202063201 | Microsserviços, Transformação FHIR e Validação Funcional |
-| João Pedro Costa | 190030801 | Frontend, Autenticação OIDC/Keycloak e Interfaces por Perfil |
-| Lucas Mendonça Arruda | 231035464 | API Gateway, Validação JWT, Roteamento e Integração gRPC |
-| Lucas Guimarães Borges | 222015159 | Modelagem SQL, Banco de Dados e Queries de Performance |
-
+Aplicação de microsserviços conteinerizada, com API Gateway, autenticação
+OIDC/JWT e comunicação gRPC, operada em um cluster Kubernetes com
+observabilidade e monitoramento.
 
 ## Sobre o projeto
 
 Este projeto é um sistema de monitoramento clínico com microsserviços integrados.
 
 - `frontend`: front-end React/Vite que faz login no Keycloak e consome o API Gateway.
-- `API Gateway`: camada HTTP no backend que recebe as requisições do frontend e encaminha para os serviços gRPC.
+- `API Gateway`: gateway HTTP em Node.js que valida o JWT das requisições e roteia as chamadas para os serviços gRPC.
 - `Authorization`: serviço gRPC em js que valida acesso com base em vínculos de usuário, paciente e projetos.
 - `PatientData`: serviço gRPC em js que consulta dados de pacientes, atendimentos e eventos clínicos.
 - `DataTransform`: serviço gRPC em Go que transforma dados em formato FHIR e calcula estatísticas.
@@ -43,13 +29,6 @@ Este projeto é um sistema de monitoramento clínico com microsserviços integra
 - `/backend`: Microsserviços gRPC (Authorization, PatientData, DataTransform).
 - `/proto`: Contrato gRPC compartilhado (`sistema.proto`).
 - `/database`: Modelagem PostgreSQL, seeds e consultas otimizadas.
-
-## Padrões de Qualidade e Organização
-
-Este repositório está configurado na raiz com ferramentas padrão de qualidade exigidas em bons projetos de software:
-
-- `.gitignore`: Impede que arquivos pesados ou sensíveis sejam commitados no repositório.
-- `docker-compose.yml`: Arquivo base de orquestração local, preparando o terreno para a conteinerização massiva e uso do Kubernetes.
 
 ## Como Rodar
 
@@ -71,12 +50,12 @@ O Frontend estará disponível em `http://localhost`.
 
 ### 2. Via Kubernetes (Cluster Remoto)
 
-#### Pre-requisitos
+#### Pré-requisitos
 
-- `kubectl` instalado na maquina local.
+- `kubectl` instalado na máquina local.
 - Arquivo `kubeconfig` do cluster colocado em `.kube/kubeconfig-grupo-4.yaml` na raiz do projeto.
 
-#### Configuracao de Secrets
+#### Configuração de Secrets
 
 Antes do deploy, edite o arquivo `k8s/base/secrets.yaml` e preencha as credenciais reais do banco de dados e do JWT:
 
@@ -89,9 +68,11 @@ stringData:
   postgres-host: "<ip-do-host-postgres>"
 ```
 
-> Nunca commite esse arquivo com credenciais reais. Use `git update-index --assume-unchanged k8s/base/secrets.yaml` para impedir que o Git rastreie alteracoes locais.
+> Nunca commite esse arquivo com credenciais reais. Use `git update-index --assume-unchanged k8s/base/secrets.yaml` para impedir que o Git rastreie alterações locais.
 
-#### Deploy Oficial (Cluster da UnB)
+#### Deploy no cluster remoto
+
+O deploy foi feito num cluster Kubernetes remoto, que pode não estar mais disponível. Para rodar localmente, use o Docker Compose.
 
 Execute os comandos abaixo na sequência:
 
@@ -100,7 +81,7 @@ kubectl apply -f k8s/base/ --kubeconfig=.kube/kubeconfig-grupo-4.yaml
 kubectl apply -f k8s/services/ --kubeconfig=.kube/kubeconfig-grupo-4.yaml
 ```
 
-> **Aviso:** As pastas `k8s/observability/` e `k8s/local-dev/` NÃO devem ser aplicadas no cluster da disciplina, pois o professor já fornece o Keycloak, Prometheus e Grafana centralizados.
+> **Aviso:** As pastas `k8s/observability/` e `k8s/local-dev/` não devem ser aplicadas no cluster remoto, que já fornece Keycloak, Prometheus e Grafana centralizados.
 
 
 
@@ -112,7 +93,7 @@ kubectl get pods -n grupo-4 --kubeconfig=.kube/kubeconfig-grupo-4.yaml
 
 Todos os pods devem apresentar status `Running`.
 
-#### Remocao completa
+#### Remoção completa
 
 Para derrubar todos os recursos do namespace:
 
@@ -122,7 +103,7 @@ kubectl delete all --all -n grupo-4 --kubeconfig=.kube/kubeconfig-grupo-4.yaml
 
 ### 3. Via Node.js Tradicional
 
-Caso deseje rodar especificamente o Frontend na sua maquina fisica:
+Caso deseje rodar especificamente o Frontend na sua máquina física:
 
 ```bash
 cd frontend
@@ -203,10 +184,25 @@ Para validar a escalabilidade e o comportamento do sistema sob alta demanda, uti
 Você pode executar o teste de estresse via Docker apontando para o seu gateway (local ou remoto):
 
 ```bash
-docker run --rm -i -e GATEWAY_URL="[http://kiriland.unb.br/grupo4/api](http://kiriland.unb.br/grupo4/api)" -v "${PWD}:/app" grafana/k6 run /app/load-tests/k6-stress-test.js
+docker run --rm -i -e GATEWAY_URL="http://kiriland.unb.br/grupo4/api" -v "${PWD}:/app" grafana/k6 run /app/load-tests/k6-stress-test.js
 ```
 
 > Nota: A variável GATEWAY_URL deve ser ajustada conforme o ambiente alvo. O script simula múltiplos usuários simultâneos disparando requisições contra os serviços.
+
+## Equipe
+
+| Integrante | Foco de Trabalho |
+|---|---|
+| Artur Mendonça Arruda | infraestrutura, Kubernetes, Monitoramento e Testes de Carga |
+| Ester Flores Lino da Silva | Microsserviços, Transformação FHIR e Validação Funcional |
+| João Pedro Costa | Frontend, Autenticação OIDC/Keycloak e Interfaces por Perfil |
+| Lucas Mendonça Arruda | API Gateway, Validação JWT, Roteamento e Integração gRPC |
+| Lucas Guimarães Borges | Modelagem SQL, Banco de Dados e Queries de Performance |
+
+Desenvolvido na disciplina de Programação para Sistemas Paralelos e Distribuídos (UnB), com o Prof. Fernando W. Cruz.
+
+
+## Histórico de versões
 
 | Versao | Descricao | Autor(es) | Data | Revisor(es) | Data de Revisao |
 |---|---|---|---|---|---|
@@ -215,3 +211,4 @@ docker run --rm -i -e GATEWAY_URL="[http://kiriland.unb.br/grupo4/api](http://ki
 | 1.2 | Refatora arquitetura para uso de OAUTH2 e Observabilidade centralizada | [Artur Mendonca Arruda](https://github.com/ArtyMend07) | 10/07/2026 | [Artur Mendonca Arruda](https://github.com/ArtyMend07) | 10/07/2026 |
 | 1.3 | Adiciona modo mock de autenticacao para dev local e deploy sem client ID | [João Pedro Cota](https://github.com/johnaopedro) | 12/07/2026 | [João Pedro Cota](https://github.com/johnaopedro) | 12/07/2026 |
 | 1.4 | Adiciona seção de Validação funcional, Testes de performance e estresse, Execução de carga com k6 e organiza introdução | [Lucas Mendonca Arruda](https://github.com/lucasarruda9) | 12/07/2026 | [Lucas Mendonca Arruda](https://github.com/lucasarruda9) | 12/07/2026 |
+| 1.5 | Reorganiza README com foco no projeto, detalha o API Gateway e remove matrículas | [Lucas Mendonca Arruda](https://github.com/lucasarruda9) | 28/12/2026 |  | |
